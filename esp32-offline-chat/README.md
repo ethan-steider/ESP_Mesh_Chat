@@ -91,7 +91,7 @@ painlessMesh also pulls its required dependencies, including AsyncTCP and TaskSc
 From the project folder:
 
 ```bash
-cd /Users/ethansteider/Desktop/ESP_Chat/ESP_Mesh_Chat/esp32-offline-chat
+cd /Users/**user**/Desktop/ESP_Chat/ESP_Mesh_Chat/esp32-offline-chat
 pio run --target upload
 pio device monitor
 ```
