@@ -21,7 +21,10 @@ static const uint16_t HTTP_PORT = 80;
 static const uint16_t WS_PORT = 81;
 static const uint16_t DNS_PORT = 53;
 
-static const char *ADMIN_PASSWORD = "admin123";
+#ifndef ESP_CHAT_ADMIN_PASSWORD
+#define ESP_CHAT_ADMIN_PASSWORD "admin123"
+#endif
+static const char *ADMIN_PASSWORD = ESP_CHAT_ADMIN_PASSWORD;
 
 static const uint32_t PRESENCE_INTERVAL_MS = 3000;
 static const uint32_t HISTORY_SAVE_DELAY_MS = 2500;
@@ -32,7 +35,7 @@ static const int MAX_LOCAL_USERS = 8;
 static const int MAX_REMOTE_USERS = 48;
 static const int MAX_MESSAGES = 120;
 static const int MAX_SEEN = 180;
-static const int MAX_TEXT_LEN = 260;
+static const int MAX_TEXT_LEN = 1200;
 static const int MAX_NAME_LEN = 24;
 static const int MAX_ROOM_LEN = 16;
 
@@ -126,71 +129,97 @@ const char INDEX_HTML[] PROGMEM = R"HTML(
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mesh Field Chat</title>
 <style>
-:root{color-scheme:dark;--bg:#0d1117;--panel:#151b23;--panel2:#1b2430;--line:#303a46;--text:#e6edf3;--muted:#8b949e;--accent:#2dd4bf;--warn:#ff5d5d;--dm:#8b5cf6}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}
-.app{display:grid;grid-template-columns:260px 1fr;height:100vh}
-aside{background:#101720;border-right:1px solid var(--line);padding:14px;overflow:auto}
-main{display:flex;flex-direction:column;min-width:0}
-h1{font-size:18px;margin:0 0 12px}.section{margin:14px 0}.label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:7px}
-.pill,.chan,.user{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:9px;padding:9px 10px;margin:6px 0;text-decoration:none}
-.chan.active{border-color:var(--accent);box-shadow:0 0 0 1px rgba(45,212,191,.2)}.badge{background:var(--warn);color:white;border-radius:999px;font-size:11px;padding:2px 7px}.dot{width:8px;height:8px;background:#3fb950;border-radius:50%;display:inline-block;margin-right:7px}
-header{height:56px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:rgba(21,27,35,.9);backdrop-filter:blur(8px)}
-#messages{flex:1;overflow:auto;padding:16px}.msg{display:flex;margin:10px 0;animation:fade .18s ease-out}.bubble{max-width:760px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.msg.mine{justify-content:flex-end}.mine .bubble{background:#123c38;border-color:#1b6b61}.emergency .bubble{background:#3b1218;border-color:#b4232f}.dm .bubble{background:#24163f;border-color:#5b38b6}
-.meta{font-size:12px;color:var(--muted);margin-bottom:4px}.text{white-space:pre-wrap;word-break:break-word;line-height:1.35}.composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:#101720}
-input,select,button{border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:15px;padding:10px}input{flex:1}button{background:var(--accent);color:#06110f;border-color:var(--accent);font-weight:800}.ghost{background:var(--panel2);color:var(--text);border-color:var(--line)}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px}.box{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}.hidden{display:none}
-@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}@media(max-width:760px){.app{grid-template-columns:1fr}aside{height:auto;max-height:42vh}.sidebarHidden aside{display:none}header button{display:inline-block}}
+:root{color-scheme:dark;--bg:#090b0e;--rail:#0f141a;--panel:#151b22;--panel2:#1b242d;--soft:#202b34;--line:#2a3540;--text:#edf3f7;--muted:#8d9aa7;--accent:#38d6b9;--blue:#75a7ff;--amber:#ffcc66;--red:#ff6b6b;--good:#57d68d;--shadow:0 18px 50px rgba(0,0,0,.34)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 30% -10%,#17242a 0,#090b0e 34%,#090b0e 100%);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Arial,sans-serif;letter-spacing:0}
+button,input{font:inherit}button{cursor:pointer}.app{display:grid;grid-template-columns:330px 1fr;height:100vh;min-height:620px}
+.rail{background:rgba(15,20,26,.96);border-right:1px solid var(--line);padding:16px;overflow:auto}.brand{display:flex;align-items:center;gap:12px;margin-bottom:16px}.mark{width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--blue));color:#04100f;display:grid;place-items:center;font-weight:900}.brand h1{font-size:18px;margin:0}.sub{color:var(--muted);font-size:12px}.panel{border:1px solid var(--line);background:rgba(21,27,34,.78);border-radius:8px;padding:10px;margin:10px 0}.panelHead,.label{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.profile{display:flex;justify-content:space-between;align-items:center;gap:8px}.profile strong{display:block;overflow:hidden;text-overflow:ellipsis}.chip,.statusChip{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:4px 8px;color:var(--muted);font-size:12px;white-space:nowrap}.statusChip.live{color:#052014;background:var(--good);border-color:var(--good)}.statusChip.ready{color:#04100f;background:var(--accent);border-color:var(--accent)}.statusChip.warn{color:#241500;background:var(--amber);border-color:var(--amber)}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}.metric{border:1px solid var(--line);background:#121922;border-radius:8px;padding:9px}.metric b{display:block;font-size:22px}.metric span{display:block;color:var(--muted);font-size:11px;margin-top:2px}.notice{border:1px solid rgba(255,204,102,.45);background:rgba(255,204,102,.12);color:#ffe0a3;border-radius:8px;padding:9px;font-size:13px;margin:10px 0}.hidden{display:none!important}
+.navBtn,.userBtn,.ghost,.miniBtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:10px;margin:7px 0;text-decoration:none}.navBtn.active{border-color:var(--accent);background:rgba(56,214,185,.12);box-shadow:inset 3px 0 0 var(--accent)}.navBtn small,.userBtn small{color:var(--muted)}.badge{background:var(--red);color:white;border-radius:999px;font-size:11px;padding:2px 7px}.dot{width:8px;height:8px;background:var(--good);border-radius:50%;display:inline-block;margin-right:7px}
+.field{width:100%;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:8px;padding:10px;outline:none}.field:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,214,185,.14)}.row{display:flex;gap:8px;align-items:center}.row>.field{min-width:0}.check{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;margin-top:8px}.check input{accent-color:var(--accent)}
+main{display:flex;flex-direction:column;min-width:0}.topbar{height:64px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 18px;background:rgba(12,16,20,.78);backdrop-filter:blur(14px)}.topbar .ghost{width:auto;margin:0;padding:9px 12px}.titleBlock strong{font-size:18px}.titleBlock span{display:block;color:var(--muted);font-size:12px;margin-top:2px}.menuBtn{display:none}
+.messages{flex:1;overflow:auto;padding:18px 22px}.empty{height:100%;display:grid;place-items:center;color:var(--muted)}.msg{display:flex;margin:11px 0;animation:fade .16s ease-out}.msg.mine{justify-content:flex-end}.bubble{max-width:min(780px,82%);background:rgba(21,27,34,.92);border:1px solid var(--line);border-radius:8px;padding:11px 12px;box-shadow:0 10px 28px rgba(0,0,0,.12)}.mine .bubble{background:rgba(25,62,57,.95);border-color:#277769}.emergency .bubble{background:rgba(58,19,24,.95);border-color:#b73b47}.dm .bubble{background:rgba(23,35,60,.95);border-color:#4569b6}
+.meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-bottom:6px}.text{white-space:pre-wrap;word-break:break-word;line-height:1.42}
+.composer{border-top:1px solid var(--line);background:rgba(15,20,26,.96);padding:12px 18px;display:grid;grid-template-columns:1fr 112px;gap:10px}.sendBtn{border:1px solid var(--accent);background:var(--accent);color:#04100f;border-radius:8px;font-weight:850;padding:0 18px}.ghost,.miniBtn{justify-content:center;background:var(--panel2);color:var(--text)}.miniBtn{padding:10px;margin:0}.modal{position:fixed;inset:0;background:rgba(0,0,0,.74);display:flex;align-items:center;justify-content:center;padding:18px;z-index:4}.box{width:min(440px,100%);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;box-shadow:var(--shadow)}.box h2{margin:0 0 8px}.box p{color:var(--muted)}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}@media(max-width:860px){.app{grid-template-columns:1fr;min-height:100vh}.rail{position:absolute;inset:0 auto 0 0;width:min(330px,92vw);z-index:3;box-shadow:var(--shadow)}.sidebarHidden .rail{display:none}.menuBtn{display:flex}.composer{grid-template-columns:1fr}.bubble{max-width:96%}}
 </style>
 </head>
 <body>
-<div class="app" id="app">
-<aside>
-  <h1>Mesh Field Chat</h1>
-  <div class="section"><div class="label">Session</div><div class="pill"><span id="me">Not signed in</span><span id="ws">...</span></div></div>
-  <div class="section"><div class="label">Channels</div>
-    <button class="chan active" data-room="general"># general</button>
-    <button class="chan" data-room="emergency">! emergency <span id="emBadge"></span></button>
-    <button class="chan" data-room="admin"># admin</button>
-  </div>
-  <div class="section"><div class="label">Direct Messages</div><div id="dmList"></div></div>
-  <div class="section"><div class="label">Connected Users</div><div id="users"></div></div>
-  <div class="section"><div class="label">Mesh Node Status</div><div id="mesh"></div><a class="pill" href="/admin">Admin diagnostics</a></div>
+<div class="app sidebarHidden" id="app">
+<aside class="rail">
+  <div class="brand"><div class="mark">MC</div><div><h1>Mesh Chat</h1><span class="sub" id="nodeMini">node pending</span></div></div>
+  <section class="panel"><div class="panelHead">Session <span id="ws" class="statusChip">...</span></div><div class="profile"><strong id="me">Not signed in</strong><span class="chip" id="role">guest</span></div></section>
+  <section class="panel"><div class="panelHead">Network</div><div class="metrics" id="metrics"></div><div class="notice hidden" id="remoteNotice"></div><a class="miniBtn" href="/admin">Admin diagnostics</a></section>
+  <section class="panel"><div class="panelHead">Channels</div>
+    <button class="navBtn active" data-room="general"><span># general</span><small>open</small></button>
+    <button class="navBtn" data-room="emergency"><span>! emergency</span><span id="emBadge"></span></button>
+    <button class="navBtn" data-room="admin"><span># admin</span><small>locked</small></button>
+  </section>
+  <section class="panel"><div class="panelHead">Direct</div><div id="dmList"></div></section>
+  <section class="panel"><div class="panelHead">Users</div><div id="users"></div></section>
+  <section class="panel">
+    <div class="panelHead">Security <span id="encState" class="statusChip">off</span></div>
+    <label class="check"><input type="checkbox" id="encToggle"> E2E message bodies</label>
+    <input id="encPass" class="field" type="password" placeholder="Shared passphrase" autocomplete="off">
+    <label class="check"><input type="checkbox" id="rememberKey"> Remember on this browser</label>
+  </section>
 </aside>
 <main>
-  <header><button class="ghost" onclick="toggleSide()">Menu</button><strong id="roomTitle"># general</strong><span id="status">connecting</span></header>
-  <section id="messages"></section>
+  <header class="topbar"><button class="ghost menuBtn" onclick="toggleSide()">Menu</button><div class="titleBlock"><strong id="roomTitle"># general</strong><span id="roomSub">live mesh room</span></div><span id="status" class="statusChip">connecting</span></header>
+  <section id="messages" class="messages"></section>
   <section class="composer">
-    <input id="text" maxlength="260" placeholder="Message">
-    <button id="send">Send</button>
+    <input id="text" class="field" maxlength="260" placeholder="Message">
+    <button id="send" class="sendBtn">Send</button>
   </section>
 </main>
 </div>
 <div class="modal hidden" id="login"><div class="box">
   <h2>Join offline mesh chat</h2>
-  <p>Pick a nickname for this browser session.</p>
-  <input id="nick" maxlength="24" placeholder="Nickname">
-  <p><input id="adminPass" type="password" placeholder="Admin password, optional"></p>
+  <p>Nickname is local to this browser session.</p>
+  <input id="nick" class="field" maxlength="24" placeholder="Nickname">
+  <p><input id="adminPass" class="field" type="password" placeholder="Admin password, optional"></p>
   <button id="join">Join</button>
 </div></div>
 <script>
-const $=id=>document.getElementById(id);let ws,me=localStorage.meshNick||'',admin=false,room=localStorage.meshRoom||'general',dmTarget='',messages=[],users=[],state={},readSent={};
+const $=id=>document.getElementById(id);const E2E_ITERS=900;let ws,me=localStorage.meshNick||'',admin=false,room=localStorage.meshRoom||'general',dmTarget='',messages=[],users=[],state={},readSent={},decodeCache={},keyCache=null;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function sid(){let s=localStorage.meshSession;if(!s){s='u'+Math.random().toString(16).slice(2)+Date.now().toString(16);localStorage.meshSession=s;}return s}
 function title(){return dmTarget?'DM '+(users.find(u=>u.sessionId===dmTarget)?.nick||dmTarget.slice(0,6)):room==='emergency'?'! emergency':'# '+room}
 function showLogin(){if(me){$('nick').value=me;$('login').classList.add('hidden')}else $('login').classList.remove('hidden')}
-function connect(){ws=new WebSocket(`ws://${location.hostname}:81/`);ws.onopen=()=>{$('ws').textContent='live';$('status').textContent='live';if(me)hello()};ws.onclose=()=>{$('ws').textContent='offline';$('status').textContent='reconnecting';setTimeout(connect,1200)};ws.onmessage=e=>handle(JSON.parse(e.data))}
-function hello(){ws.send(JSON.stringify({type:'hello',sessionId:sid(),nick:me,room,admin,adminPass:$('adminPass').value||''}));$('me').textContent=me+(admin?' (admin)':'');$('login').classList.add('hidden')}
-function handle(m){if(m.type==='state'){state=m;users=m.users||[];renderSide()} if(m.type==='history'){messages=m.messages||[];renderMsgs()} if(m.type==='message'){upsert(m.message); if(m.message.kind==='emergency'&&room!=='emergency')$('emBadge').textContent='new'} if(m.type==='receipt'){let x=messages.find(v=>v.id===m.id);if(x){x.status=m.kind;renderMsgs()}}}
+function setStatus(id,text,cls){let e=$(id);e.textContent=text;e.className='statusChip '+(cls||'')}
+function connect(){ws=new WebSocket(`ws://${location.hostname}:81/`);ws.onopen=()=>{setStatus('ws','live','live');setStatus('status','live','live');if(me)hello()};ws.onclose=()=>{setStatus('ws','offline','warn');setStatus('status','reconnecting','warn');setTimeout(connect,1200)};ws.onmessage=e=>handle(JSON.parse(e.data))}
+function hello(){if(!ws||ws.readyState!==1)return;let pass=$('adminPass').value||'';ws.send(JSON.stringify({type:'hello',sessionId:sid(),nick:me,room,admin:!!pass,adminPass:pass}));$('me').textContent=me;$('login').classList.add('hidden')}
+function handle(m){if(m.type==='state'){state=m;users=m.users||[];let mine=users.find(u=>u.sessionId===sid());if(mine)admin=!!mine.admin;renderSide();renderSecurity()} if(m.type==='history'){messages=m.messages||[];renderMsgs()} if(m.type==='message'){upsert(m.message); if(m.message.kind==='emergency'&&room!=='emergency')$('emBadge').textContent='new'} if(m.type==='receipt'){let x=messages.find(v=>v.id===m.id);if(x){x.status=m.kind;renderMsgs()}}}
 function upsert(m){let i=messages.findIndex(x=>x.id===m.id);if(i>=0)messages[i]=m;else messages.push(m);messages=messages.slice(-120);renderMsgs()}
 function visible(m){if(dmTarget)return m.kind==='dm'&&(m.fromSession===dmTarget||m.toSession===dmTarget||(m.fromSession===sid()&&m.toSession===dmTarget));return m.room===room&&m.kind!=='dm'}
-function renderMsgs(){let at=$('messages').scrollTop+$('messages').clientHeight+60>=$('messages').scrollHeight;let shown=messages.filter(visible);$('messages').innerHTML=shown.map(m=>{let mine=m.fromSession===sid();let st=mine?` · ${esc(m.status||'')}`:'';return `<div class="msg ${mine?'mine':''} ${m.kind==='emergency'?'emergency':''} ${m.kind==='dm'?'dm':''}"><div class="bubble"><div class="meta">${esc(m.sender)} · ${esc(m.time||'mesh time')}${st}</div><div class="text">${esc(m.text)}</div></div></div>`}).join('');shown.forEach(m=>{if(m.fromSession!==sid()&&!readSent[m.id]&&ws&&ws.readyState===1){readSent[m.id]=1;ws.send(JSON.stringify({type:'read',id:m.id}))}});if(at)$('messages').scrollTop=$('messages').scrollHeight}
-function renderSide(){let nodes=(state.nodes||[]).length;$('mesh').innerHTML=`<div class="pill">Node ${esc(state.nodeName||'')}</div><div class="pill">${nodes} mesh peer(s)</div><div class="pill">${state.clients||0} browser client(s)</div>`;$('users').innerHTML=users.map(u=>`<button class="user" onclick="dm('${u.sessionId}')"><span><span class="dot"></span>${esc(u.nick)}</span><small>${esc(u.nodeName||'')}</small></button>`).join('')||'<div class="pill">No users</div>';$('dmList').innerHTML=users.filter(u=>u.sessionId!==sid()).slice(0,8).map(u=>`<button class="chan" onclick="dm('${u.sessionId}')">@ ${esc(u.nick)}</button>`).join('')}
-function send(){let text=$('text').value.trim();if(!text)return;if(room==='admin'&&!admin){alert('Admin password required');return}ws.send(JSON.stringify({type:'send',sessionId:sid(),room,to:dmTarget,text,kind:dmTarget?'dm':room==='emergency'?'emergency':room==='admin'?'admin':'chat'}));$('text').value=''}
-function dm(id){dmTarget=id;document.querySelectorAll('.chan').forEach(b=>b.classList.remove('active'));$('roomTitle').textContent=title();renderMsgs()}
+function renderMsgs(){let at=$('messages').scrollTop+$('messages').clientHeight+60>=$('messages').scrollHeight;let shown=messages.filter(visible);$('messages').innerHTML=shown.length?shown.map(renderMsg).join(''):'<div class="empty">No messages</div>';shown.forEach(m=>{if(m.fromSession!==sid()&&!readSent[m.id]&&ws&&ws.readyState===1){readSent[m.id]=1;ws.send(JSON.stringify({type:'read',id:m.id}))}});if(at)$('messages').scrollTop=$('messages').scrollHeight}
+function renderMsg(m){let mine=m.fromSession===sid(),d=decodePayload(m.text||''),st=mine?`<span>${esc(m.status||'')}</span>`:'',sec=d.encrypted?`<span>${d.locked?'locked':d.failed?'key mismatch':'E2E'}</span>`:'<span>open</span>';return `<div class="msg ${mine?'mine':''} ${m.kind==='emergency'?'emergency':''} ${m.kind==='dm'?'dm':''}"><div class="bubble"><div class="meta"><strong>${esc(m.sender)}</strong><span>${esc(m.time||'mesh time')}</span>${st}${sec}</div><div class="text">${esc(d.text)}</div></div></div>`}
+function renderSide(){let peers=(state.nodes||[]).length,total=peers+1,browsers=state.clients||0,online=users.length,remote=users.filter(u=>!u.local).length;$('nodeMini').textContent=`${state.nodeName||'node'} / ${state.ip||''}`;$('role').textContent=admin?'admin':'guest';$('me').textContent=me||'Not signed in';$('metrics').innerHTML=`<div class="metric"><b>${total}</b><span>Total ESP32 nodes</span></div><div class="metric"><b>${peers}</b><span>Mesh peers</span></div><div class="metric"><b>${browsers}</b><span>Browser clients</span></div><div class="metric"><b>${online}</b><span>Online users</span></div>`;let warn=$('remoteNotice');warn.textContent=peers>0&&remote===0?'Remote mesh nodes are present, but no remote browser users are active. Delivery and read receipts need an active browser session.':'';warn.classList.toggle('hidden',!warn.textContent);$('users').innerHTML=users.map(u=>`<button class="userBtn" onclick="dm('${u.sessionId}')"><span><span class="dot"></span>${esc(u.nick)}</span><small>${u.local?'local':esc(u.nodeName||u.node||'remote')}</small></button>`).join('')||'<div class="sub">No users</div>';$('dmList').innerHTML=users.filter(u=>u.sessionId!==sid()).slice(0,8).map(u=>`<button class="navBtn" onclick="dm('${u.sessionId}')"><span>@ ${esc(u.nick)}</span><small>${u.local?'local':'mesh'}</small></button>`).join('')||'<div class="sub">No direct targets</div>'}
+function send(){let text=$('text').value.trim();if(!text)return;if(room==='admin'&&!admin){alert('Admin password required');return}let kind=dmTarget?'dm':room==='emergency'?'emergency':room==='admin'?'admin':'chat',body=text;if(encryptionOn()){let key=getE2EKey();if(!key){alert('Set the shared E2E passphrase first.');return}body=encryptPayload({v:1,text},key)}if(body.length>1120){alert('Message is too large after encryption.');return}ws.send(JSON.stringify({type:'send',sessionId:sid(),room,to:dmTarget,text:body,kind}));$('text').value=''}
+function dm(id){dmTarget=id;document.querySelectorAll('.navBtn').forEach(b=>b.classList.remove('active'));updateRoomHeader();renderMsgs()}
 function toggleSide(){$('app').classList.toggle('sidebarHidden')}
-document.querySelectorAll('.chan[data-room]').forEach(b=>b.onclick=()=>{dmTarget='';room=b.dataset.room;localStorage.meshRoom=room;document.querySelectorAll('.chan').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('roomTitle').textContent=title();if(room==='emergency')$('emBadge').textContent='';renderMsgs();if(ws&&ws.readyState===1)hello()});
-$('send').onclick=send;$('text').onkeydown=e=>{if(e.key==='Enter')send()};$('join').onclick=()=>{me=$('nick').value.trim()||'Guest';admin=($('adminPass').value==='admin123');localStorage.meshNick=me;hello()};showLogin();connect();
-document.querySelectorAll('.chan[data-room]').forEach(b=>{b.classList.toggle('active',b.dataset.room===room)});$('roomTitle').textContent=title();
+function updateRoomHeader(){$('roomTitle').textContent=title();$('roomSub').textContent=dmTarget?'private session route':room==='emergency'?'priority traffic':'live mesh room'}
+document.querySelectorAll('.navBtn[data-room]').forEach(b=>b.onclick=()=>{dmTarget='';room=b.dataset.room;localStorage.meshRoom=room;document.querySelectorAll('.navBtn[data-room]').forEach(x=>x.classList.remove('active'));b.classList.add('active');if(room==='emergency')$('emBadge').textContent='';updateRoomHeader();renderMsgs();if(ws&&ws.readyState===1)hello()});
+
+function utf8(s){return new TextEncoder().encode(s)}function text8(b){return new TextDecoder().decode(b)}function cat(){let n=0;for(let a of arguments)n+=a.length;let o=new Uint8Array(n),p=0;for(let a of arguments){o.set(a,p);p+=a.length}return o}
+function b64(a){let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.slice(i,i+8192));return btoa(s)}function unb64(s){let b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+const K=[1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298];
+function rr(x,n){return(x>>>n)|(x<<(32-n))}function sha256(m){let l=m.length,t=l+1+((64-((l+9)%64))%64)+8,d=new Uint8Array(t);d.set(m);d[l]=128;let bits=l*8,hi=Math.floor(bits/4294967296),lo=bits>>>0;for(let i=0;i<4;i++){d[t-8+i]=(hi>>>(24-8*i))&255;d[t-4+i]=(lo>>>(24-8*i))&255}let h=[1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225],w=new Uint32Array(64);for(let o=0;o<t;o+=64){for(let i=0;i<16;i++)w[i]=((d[o+4*i]<<24)|(d[o+4*i+1]<<16)|(d[o+4*i+2]<<8)|d[o+4*i+3])>>>0;for(let i=16;i<64;i++){let s0=rr(w[i-15],7)^rr(w[i-15],18)^(w[i-15]>>>3),s1=rr(w[i-2],17)^rr(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0}let a=h[0],b=h[1],c=h[2],e=h[4],f=h[5],g=h[6],hh=h[7],dv=h[3];for(let i=0;i<64;i++){let S1=rr(e,6)^rr(e,11)^rr(e,25),ch=(e&f)^((~e)&g),t1=(hh+S1+ch+K[i]+w[i])>>>0,S0=rr(a,2)^rr(a,13)^rr(a,22),maj=(a&b)^(a&c)^(b&c),t2=(S0+maj)>>>0;hh=g;g=f;f=e;e=(dv+t1)>>>0;dv=c;c=b;b=a;a=(t1+t2)>>>0}h[0]=(h[0]+a)>>>0;h[1]=(h[1]+b)>>>0;h[2]=(h[2]+c)>>>0;h[3]=(h[3]+dv)>>>0;h[4]=(h[4]+e)>>>0;h[5]=(h[5]+f)>>>0;h[6]=(h[6]+g)>>>0;h[7]=(h[7]+hh)>>>0}let out=new Uint8Array(32);for(let i=0;i<8;i++){out[4*i]=h[i]>>>24;out[4*i+1]=h[i]>>>16;out[4*i+2]=h[i]>>>8;out[4*i+3]=h[i]}return out}
+function hmac(k,m){if(k.length>64)k=sha256(k);let i=new Uint8Array(64),o=new Uint8Array(64);for(let n=0;n<64;n++){let v=k[n]||0;i[n]=v^54;o[n]=v^92}return sha256(cat(o,sha256(cat(i,m))))}
+function pbkdf2(p,s,iters,len){let key=utf8(p),salt=utf8(s),blocks=Math.ceil(len/32),out=new Uint8Array(blocks*32);for(let b=1;b<=blocks;b++){let ctr=new Uint8Array([b>>>24,b>>>16,b>>>8,b]),u=hmac(key,cat(salt,ctr)),t=new Uint8Array(u);for(let i=1;i<iters;i++){u=hmac(key,u);for(let j=0;j<32;j++)t[j]^=u[j]}out.set(t,(b-1)*32)}return out.slice(0,len)}
+function r32(a,i){return(a[i]|(a[i+1]<<8)|(a[i+2]<<16)|(a[i+3]<<24))>>>0}function w32(a,i,v){a[i]=v&255;a[i+1]=(v>>>8)&255;a[i+2]=(v>>>16)&255;a[i+3]=(v>>>24)&255}function rot(x,n){return((x<<n)|(x>>>(32-n)))>>>0}
+function qr(x,a,b,c,d){x[a]=(x[a]+x[b])>>>0;x[d]=rot(x[d]^x[a],16);x[c]=(x[c]+x[d])>>>0;x[b]=rot(x[b]^x[c],12);x[a]=(x[a]+x[b])>>>0;x[d]=rot(x[d]^x[a],8);x[c]=(x[c]+x[d])>>>0;x[b]=rot(x[b]^x[c],7)}
+function chacha(key,nonce,input){let out=new Uint8Array(input.length),pos=0,counter=1,cons=[1634760805,857760878,2036477234,1797285236];while(pos<input.length){let x=new Uint32Array(16);x.set(cons,0);for(let i=0;i<8;i++)x[4+i]=r32(key,4*i);x[12]=counter++;x[13]=r32(nonce,0);x[14]=r32(nonce,4);x[15]=r32(nonce,8);let orig=new Uint32Array(x);for(let i=0;i<10;i++){qr(x,0,4,8,12);qr(x,1,5,9,13);qr(x,2,6,10,14);qr(x,3,7,11,15);qr(x,0,5,10,15);qr(x,1,6,11,12);qr(x,2,7,8,13);qr(x,3,4,9,14)}let block=new Uint8Array(64);for(let i=0;i<16;i++)w32(block,4*i,(x[i]+orig[i])>>>0);for(let i=0;i<64&&pos+i<input.length;i++)out[pos+i]=input[pos+i]^block[i];pos+=64}return out}
+function same(a,b){let d=a.length^b.length,n=Math.max(a.length,b.length);for(let i=0;i<n;i++)d|=(a[i]||0)^(b[i]||0);return d===0}
+function pass(){return sessionStorage.meshPass||localStorage.meshPass||''}function encryptionOn(){return localStorage.meshEnc==='1'}function keySalt(){return 'ESPCHAT-E2E-v1|'+(state.meshSsid||'ESP-Mesh-Chat')}
+function getE2EKey(){let p=pass();if(!p)return null;let salt=keySalt();if(keyCache&&keyCache.p===p&&keyCache.salt===salt)return keyCache;let raw=pbkdf2(p,salt,E2E_ITERS,64);keyCache={p,salt,enc:raw.slice(0,32),mac:raw.slice(32),fp:b64(sha256(raw).slice(0,4))};return keyCache}
+function tag(k,n,c){return hmac(k.mac,cat(utf8('ESPCHAT-E2E-v1'),n,c)).slice(0,16)}function encryptPayload(obj,k){let n=new Uint8Array(12);crypto.getRandomValues(n);let c=chacha(k.enc,n,utf8(JSON.stringify(obj))),t=tag(k,n,c);return 'e2e1:'+b64(n)+':'+b64(c)+':'+b64(t)}
+function decodePayload(raw){let ck=raw+'|'+(getE2EKey()?.fp||'none');if(decodeCache[ck])return decodeCache[ck];let out={text:raw,emergency:null,encrypted:false};try{if(raw.startsWith('e2e1:')){out.encrypted=true;let k=getE2EKey();if(!k){out.text='Encrypted message';out.locked=true;return decodeCache[ck]=out}let p=raw.split(':'),n=unb64(p[1]),c=unb64(p[2]),t=unb64(p[3]);if(!same(tag(k,n,c),t))throw Error('bad tag');out=norm(JSON.parse(text8(chacha(k.enc,n,c))),true)}else if(raw.trim().startsWith('{'))out=norm(JSON.parse(raw),false)}catch(e){out={text:raw.startsWith('e2e1:')?'Unable to decrypt message':raw,emergency:null,encrypted:raw.startsWith('e2e1:'),failed:raw.startsWith('e2e1:')}}return decodeCache[ck]=out}
+function norm(v,encrypted){return v&&typeof v==='object'&&'text'in v?{text:String(v.text||''),encrypted}:{text:String(v),encrypted}}
+function renderSecurity(){let on=encryptionOn(),has=!!pass();$('encToggle').checked=on;$('rememberKey').checked=!!localStorage.meshPass;if(document.activeElement!==$('encPass'))$('encPass').value=pass();setStatus('encState',on?(has?'ready':'needs key'):'off',on?(has?'ready':'warn'):'')}
+$('encToggle').onchange=()=>{localStorage.meshEnc=$('encToggle').checked?'1':'0';decodeCache={};renderSecurity();renderMsgs()};$('encPass').onchange=()=>{let p=$('encPass').value;if($('rememberKey').checked){localStorage.meshPass=p;sessionStorage.removeItem('meshPass')}else{sessionStorage.meshPass=p;localStorage.removeItem('meshPass')}keyCache=null;decodeCache={};renderSecurity();renderMsgs()};$('rememberKey').onchange=()=>{$('encPass').onchange()};
+$('send').onclick=send;$('text').onkeydown=e=>{if(e.key==='Enter')send()};$('join').onclick=()=>{me=$('nick').value.trim()||'Guest';localStorage.meshNick=me;hello()};showLogin();renderSecurity();connect();
+document.querySelectorAll('.navBtn[data-room]').forEach(b=>{b.classList.toggle('active',b.dataset.room===room)});updateRoomHeader();
 </script>
 </body></html>
 )HTML";
@@ -231,6 +260,7 @@ String htmlEscape(const String &input) {
 String clean(String value, int maxLen) {
   value.trim();
   value.replace("|", "/");
+  value.replace("\t", " ");
   value.replace("\r", " ");
   value.replace("\n", " ");
   if (value.length() > maxLen) value = value.substring(0, maxLen);
@@ -371,13 +401,13 @@ String usersJson() {
     if (!localUsers[i].active) continue;
     if (!first) json += ",";
     first = false;
-    json += "{\"sessionId\":\"" + jsonEscape(localUsers[i].sessionId) + "\",\"nick\":\"" + jsonEscape(localUsers[i].nick) + "\",\"node\":\"" + String(nodeId, HEX) + "\",\"nodeName\":\"" + jsonEscape(nodeName) + "\",\"room\":\"" + jsonEscape(localUsers[i].room) + "\",\"local\":true}";
+    json += "{\"sessionId\":\"" + jsonEscape(localUsers[i].sessionId) + "\",\"nick\":\"" + jsonEscape(localUsers[i].nick) + "\",\"node\":\"" + String(nodeId, HEX) + "\",\"nodeName\":\"" + jsonEscape(nodeName) + "\",\"room\":\"" + jsonEscape(localUsers[i].room) + "\",\"local\":true,\"admin\":" + String(localUsers[i].admin ? "true" : "false") + "}";
   }
   for (int i = 0; i < MAX_REMOTE_USERS; i++) {
     if (!remoteUsers[i].active) continue;
     if (!first) json += ",";
     first = false;
-    json += "{\"sessionId\":\"" + jsonEscape(remoteUsers[i].sessionId) + "\",\"nick\":\"" + jsonEscape(remoteUsers[i].nick) + "\",\"node\":\"" + jsonEscape(remoteUsers[i].node) + "\",\"nodeName\":\"" + jsonEscape(remoteUsers[i].node) + "\",\"room\":\"" + jsonEscape(remoteUsers[i].room) + "\",\"local\":false}";
+    json += "{\"sessionId\":\"" + jsonEscape(remoteUsers[i].sessionId) + "\",\"nick\":\"" + jsonEscape(remoteUsers[i].nick) + "\",\"node\":\"" + jsonEscape(remoteUsers[i].node) + "\",\"nodeName\":\"" + jsonEscape(remoteUsers[i].node) + "\",\"room\":\"" + jsonEscape(remoteUsers[i].room) + "\",\"local\":false,\"admin\":" + String(remoteUsers[i].admin ? "true" : "false") + "}";
   }
   json += "]";
   return json;
@@ -518,7 +548,7 @@ void sendChat(LocalUser &u, const String &room, const String &to, const String &
   ChatMessage &m = storeMessage(id, String(nodeId, HEX), u.sessionId, to, u.nick, room, text, kind, true, "sending", nowUs);
   pushMessage(m);
 
-  StaticJsonDocument<768> doc;
+  StaticJsonDocument<2048> doc;
   doc["type"] = "chat";
   doc["id"] = id;
   doc["origin"] = String(nodeId, HEX);
@@ -600,7 +630,7 @@ void handleReceipt(JsonDocument &doc) {
 void handleMeshMessage(uint32_t from, String &msg) {
   (void)from;
   meshRxCount++;
-  StaticJsonDocument<1024> doc;
+  StaticJsonDocument<2048> doc;
   DeserializationError err = deserializeJson(doc, msg);
   if (err) return;
   String type = doc["type"] | "";
@@ -685,7 +715,7 @@ void setupWeb() {
       sendPresence();
       pushState();
     } else if (type == WStype_TEXT) {
-      StaticJsonDocument<768> doc;
+      StaticJsonDocument<2048> doc;
       if (deserializeJson(doc, payload, length)) return;
       String t = doc["type"] | "";
       if (t == "hello") {

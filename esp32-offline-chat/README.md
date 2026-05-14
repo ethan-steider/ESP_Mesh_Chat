@@ -33,11 +33,13 @@ The first powered ESP32 naturally starts the mesh. Additional powered nodes join
 - Decentralized ESP32 mesh network
 - Multi-hop node-to-node communication
 - Local captive portal on every ESP32 node
-- Dark-mode Discord/Signal-inspired web UI
+- Modern dark-mode field console UI
 - WebSocket live updates
 - User nickname prompt on first connection
 - Session-based users independent of ESP node names
 - Multiple browser users per ESP32 node
+- Browser-side end-to-end encrypted message bodies with a shared passphrase
+- Separate total node, mesh peer, browser client, and online user counts
 - Global `general` room
 - High-visibility `emergency` channel
 - Password-protected `admin` channel
@@ -55,16 +57,15 @@ Implemented as a practical working prototype:
 
 - Mesh routing: painlessMesh
 - User UI: embedded HTML/CSS/JavaScript
+- Message body encryption: browser-side ChaCha20 stream encryption plus HMAC-SHA256 authentication, keyed from a shared passphrase
 - Real-time browser link: WebSockets
 - Persistence: ESP32 Preferences
-- Admin password: `admin123`
+- Admin password: build-time configurable, defaulting to `admin123`
 
 Not yet implemented:
 
-- End-to-end encryption
-- File/image transfer
 - Push-to-talk voice
-- GPS-aware emergency metadata
+- General file/image transfer
 - Battery monitoring
 - OTA mesh firmware updates
 
@@ -91,7 +92,6 @@ painlessMesh also pulls its required dependencies, including AsyncTCP and TaskSc
 From the project folder:
 
 ```bash
-cd /Users/**user**/Desktop/ESP_Chat/ESP_Mesh_Chat/esp32-offline-chat
 pio run --target upload
 pio device monitor
 ```
@@ -99,8 +99,8 @@ pio device monitor
 For multiple connected boards:
 
 ```bash
-pio run --target upload --upload-port /dev/tty.usbserial-XXXX
-pio run --target upload --upload-port /dev/tty.usbserial-YYYY
+pio run --target upload --upload-port <PORT_1>
+pio run --target upload --upload-port <PORT_2>
 ```
 
 Upload the same firmware to every ESP32.
@@ -152,6 +152,12 @@ Admin channel password:
 admin123
 ```
 
+For production use, override the default admin password at build time or change it before flashing devices:
+
+```ini
+build_flags = -D ESP_CHAT_ADMIN_PASSWORD=\"your-password\"
+```
+
 ## Testing Multi-Hop Behavior
 
 Use three or more ESP32 boards.
@@ -198,12 +204,34 @@ The sidebar lists connected users. Selecting a user opens a DM context.
 ## Mesh Message Flow
 
 1. Browser sends a message to its nearby ESP32 over WebSocket.
-2. ESP32 wraps the message as JSON.
-3. ESP32 broadcasts it into painlessMesh.
-4. Mesh routes the message across nodes.
-5. Receiving nodes suppress duplicates by message ID.
-6. Local browser clients receive the message over WebSocket.
-7. Delivery/read receipts are sent back through the mesh.
+2. If E2E is enabled, the browser encrypts the message body before it leaves the browser.
+3. ESP32 wraps the message as JSON.
+4. ESP32 broadcasts it into painlessMesh.
+5. Mesh routes the message across nodes.
+6. Receiving nodes suppress duplicates by message ID.
+7. Local browser clients receive the message over WebSocket and decrypt locally when they have the shared passphrase.
+8. Delivery/read receipts are sent back through the mesh.
+
+## End-to-End Encryption
+
+The ESP32 nodes route ciphertext when users enable E2E in the browser UI. Message bodies and emergency payload details are encrypted before they leave the browser. Routing metadata remains visible to the mesh so the network can still deliver rooms, DMs, receipts, and presence.
+
+Security boundaries:
+
+- Protects message bodies from passive mesh nodes, persisted node history, and nearby users without the passphrase.
+- Does not hide sender nickname, session IDs, room, message kind, timestamps, or delivery/read receipts.
+- Does not protect against malicious firmware serving altered JavaScript, because the captive portal is delivered over local HTTP.
+- For production-grade identity, add QR-code device pairing or a PAKE-based setup flow instead of manually sharing a passphrase.
+
+## Voice, Image, And File Transfer Tradeoffs
+
+Push-to-talk voice is possible, but it changes the product. Raw 8 kHz, 16-bit mono PCM is about 128 kbps before mesh overhead, which is too expensive for multi-hop Wi-Fi mesh. ADPCM can reduce this to roughly 32 kbps with low ESP32 compute cost, but still needs jitter buffers, packet loss handling, channel arbitration, and a different UX. Opus-class voice is not a good fit for this Arduino/painlessMesh firmware target.
+
+Recommendation: do not add live push-to-talk yet. If voice is needed later, start with short store-and-forward voice notes using ADPCM and strict duration limits.
+
+Image transfer is also possible but should be constrained. A small 320x240 JPEG can be 20-60 KB, which means dozens of mesh chunks plus acknowledgements and retries. That can block chat traffic on weak links. General file transfer is heavier still and needs chunk storage, deduplication, quotas, resumable ACKs, and a transfer queue.
+
+Recommendation: keep this release text-first. Consider tiny low-priority attachments only after mesh delivery is proven on hardware.
 
 ## Admin Diagnostics
 
@@ -236,7 +264,7 @@ Recent build result:
 
 ```text
 RAM:   23.7% used
-Flash: 69.1% used
+Flash: 70.2% used
 ```
 
 ## Troubleshooting
@@ -287,4 +315,3 @@ esp32-offline-chat/
   arduino_sketch/ESP_Offline_Chat/ESP_Offline_Chat.ino
   README.md
 ```
-
